@@ -6,6 +6,14 @@ release notes in [`docs/release-notes/`](docs/release-notes).
 
 The project uses `MAJOR.MINOR.PATCH` versions; see [Versioning](docs/development.md#versioning).
 
+## 1.4.5 — 2026-12-15
+
+- Dragging a track in the playback queue no longer throws you back to the Now Playing screen. The queue shares
+  the player's swipeable pager, so a drag that drifted sideways turned the page; while a row is held the pager
+  no longer swipes, and the swipe works again as soon as the row is put down. Moving a track down onto the
+  playing track also no longer makes the app briefly think the dragged track is the one playing (a Media3
+  controller quirk, worked around).
+
 ## 1.4.4 — 2026-11-27
 
 - Internal UI refactor: library scanning, navigation, playback/queue state and playlist coordination now live in focused files. No user-visible behavior or saved-data formats were intentionally changed.

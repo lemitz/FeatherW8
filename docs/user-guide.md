@@ -222,7 +222,8 @@ Open it with the queue button in the player (or swipe left on the player).
   highlighted (also while paused). If you keep the queue open and the player moves on, the list follows.
 - **Tap** a track to jump to it.
 - **Hold and drag** a track to move it. The list scrolls by itself when you hold a track near the top or bottom
-  edge.
+  edge. While a track is held the player does not swipe back to Now Playing, so the drag is not interrupted;
+  once you let go, swiping the queue still returns to the player.
 - Tap the **cross** on a track to remove it from the queue. Removing the track that is playing continues with
   the next one; removing the last remaining track closes the player.
 - **Clear** (top right) removes every other track from the queue. The current track is kept but starts again

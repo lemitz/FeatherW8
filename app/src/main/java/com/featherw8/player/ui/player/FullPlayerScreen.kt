@@ -132,6 +132,9 @@ internal fun FullPlayerScreen(
     var settling by remember(track.id) { mutableStateOf(false) }
     var dismissing by remember(track.id) { mutableStateOf(false) }
     var verticalDragActive by remember(track.id) { mutableStateOf(false) }
+    // Whether a queue row is held for reordering. Not keyed by the track: the queue stays open on
+    // the same drag even if the player moves on to another track mid-drag.
+    var queueReorderActive by remember { mutableStateOf(false) }
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val latestOnSwipeClose by rememberUpdatedState(onSwipeClose)
@@ -141,8 +144,12 @@ internal fun FullPlayerScreen(
     val bitrateBps = rememberTrackBitrate(track)
     val albumTitle = track.album.takeUnless { it.isBlank() || it.equals("Unknown Album", ignoreCase = true) }
 
+    // A new track brings the now playing page forward, unless a queue row is being held: pulling the
+    // page away mid-drag would drop the track wherever it happened to be. Keyed on the track only,
+    // so putting the row down does not itself turn the page either.
+    val reorderInProgress by rememberUpdatedState(queueReorderActive)
     LaunchedEffect(track.id) {
-        if (playerPagerState.currentPage != PlayerNowPlayingPage) {
+        if (!reorderInProgress && playerPagerState.currentPage != PlayerNowPlayingPage) {
             playerPagerState.animateScrollToPage(PlayerNowPlayingPage)
         }
     }
@@ -212,7 +219,9 @@ internal fun FullPlayerScreen(
     HorizontalPager(
         state = playerPagerState,
         modifier = Modifier.fillMaxSize(),
-        userScrollEnabled = !verticalDragActive,
+        // A held queue row owns the pointer: the swipe that returns to the player stays off until
+        // the row is put back down, so dragging a track never turns the page instead.
+        userScrollEnabled = !verticalDragActive && !queueReorderActive,
         beyondViewportPageCount = 0
     ) { pagerPage ->
         if (pagerPage == 0) {
@@ -406,6 +415,7 @@ internal fun FullPlayerScreen(
                 onRemove = onRemoveQueueTrack,
                 onOpenPlayer = { scope.launch { playerPagerState.animateScrollToPage(PlayerNowPlayingPage) } },
                 onClear = onClearQueue,
+                onReorderActiveChange = { queueReorderActive = it },
                 modifier = Modifier.systemBarsPadding()
             )
         }

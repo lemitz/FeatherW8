@@ -306,6 +306,18 @@ Positions passed to `onMove` count only the reorderable rows (a header offset an
 queue applies them to the player and its list; playlists apply them **by track id** (`movedOver`), because the
 list on screen skips tracks whose file is gone, so a position on screen is not a position in the stored playlist.
 
+The queue lives on the second page of the player's `HorizontalPager`, so a held row has to own the pointer:
+while one is dragged, `QueueScreen` reports it (`onReorderActiveChange`) and the player turns the pager's
+`userScrollEnabled` off, and it keeps a new track's Now Playing jump from firing mid-drag. Without that, the
+drag's sideways drift turns the page to Now Playing and drops the row. The swipe that returns to the player
+works as soon as the row is put down.
+
+A downward move is sent to the player as the range *below* the moved track going up instead of the track
+going down (`queueMove` in `ListEdits.kt`). Both leave the queue in the same order, but Media3's
+`MediaController` (1.11.1) works out the playing track's new index itself before the session replies, and a
+downward `moveMediaItem` landing exactly on the playing track makes it pick the moved track instead. The app
+then briefly reads the dragged track as the current one, and the player takes that as a track change.
+
 ---
 
 ## Intents from outside
@@ -363,7 +375,7 @@ JVM unit tests (`app/src/test`), run by `./gradlew :app:testDebugUnitTest` and b
 | `DsdExtractorTest` | DSF block de-interleaving and bit order; uncompressed DSDIFF parsing |
 | `DsdMetadataReaderTest` | Stream parameters, ID3 title/artist/album/cover (ASCII and UTF-16) for DSF and DSDIFF, `DIIN` fallback, the DSD rate label |
 | `ActualPlayCounterTest` | The 90 % rule, rare polling, unreported jumps, seeks, late pause, one count per track |
-| `ListEditsTest` | `moved` / `movedOver` including ids that are not neighbours in storage |
+| `ListEditsTest` | `moved` / `movedOver` including ids that are not neighbours in storage; `queueMove` range moves matching `moved` and keeping Media3's controller-side current-index math right |
 | `VisibleTracksTest` | Track filtering, unknown-duration behavior and title/date/play-count sorting |
 
 Nothing here is an instrumented (on-device) test: the UI, the player service and the JNI converter are checked by

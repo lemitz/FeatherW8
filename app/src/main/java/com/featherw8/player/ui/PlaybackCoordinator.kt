@@ -18,6 +18,7 @@ import com.featherw8.player.data.PlayCountStore
 import com.featherw8.player.ui.actions.toMediaItem
 import com.featherw8.player.ui.model.PlaybackSnapshot
 import com.featherw8.player.ui.model.moved
+import com.featherw8.player.ui.model.queueMove
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -208,9 +209,11 @@ internal class PlaybackCoordinator(
 
     fun moveQueueTrack(from: Int, to: Int) {
         val activePlayer = controller ?: return
-        if (from == to || from !in queue.indices || to !in queue.indices) return
+        // Sent as a range move rather than moveMediaItem: see queueMove for why a downward single
+        // move makes the controller report the dragged track as the playing one for a moment.
+        val move = queue.queueMove(from, to) ?: return
         if (from >= activePlayer.mediaItemCount || to >= activePlayer.mediaItemCount) return
-        activePlayer.moveMediaItem(from, to)
+        activePlayer.moveMediaItems(move.fromIndex, move.toIndex, move.newIndex)
         queue = queue.moved(from, to)
     }
 

@@ -102,6 +102,9 @@ internal fun FeatherW8App(
     var minimumDurationSeconds by rememberSaveable {
         mutableFloatStateOf(snapToStep(preferences.getFloat("minimum_duration_seconds", 0f), 0f..40f, 5f))
     }
+    var keepPlayingWhileRecording by rememberSaveable {
+        mutableStateOf(preferences.getBoolean("keep_playing_while_recording", false))
+    }
     var playerOpen by rememberSaveable { mutableStateOf(false) }
     var playerClosedBySwipe by remember { mutableStateOf(false) }
     var miniPlayerDragActive by remember { mutableStateOf(false) }
@@ -380,6 +383,7 @@ internal fun FeatherW8App(
                         profile = profile,
                         minimumSizeKb = minimumSizeKb,
                         minimumDurationSeconds = minimumDurationSeconds,
+                        keepPlayingWhileRecording = keepPlayingWhileRecording,
                         dotFontEnabled = dotFontEnabled,
                         accentId = accentId,
                         albumsGridState = navigation.albumsGridState,
@@ -424,6 +428,10 @@ internal fun FeatherW8App(
                         onMinimumDurationChange = {
                             minimumDurationSeconds = it
                             preferences.edit().putFloat("minimum_duration_seconds", it).apply()
+                        },
+                        onKeepPlayingWhileRecordingChange = {
+                            keepPlayingWhileRecording = it
+                            preferences.edit().putBoolean("keep_playing_while_recording", it).apply()
                         },
                         onDotFontChange = onDotFontChange,
                         onAccentChange = onAccentChange,

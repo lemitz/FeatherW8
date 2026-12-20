@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/lemitz/FeatherW8/releases"><img src="https://img.shields.io/badge/version-1.4.5-8b8cff" alt="Version 1.4.5"></a>
+  <a href="https://github.com/lemitz/FeatherW8/releases"><img src="https://img.shields.io/badge/version-1.5.0-8b8cff" alt="Version 1.5.0"></a>
   <img src="https://img.shields.io/badge/platform-Android%209%2B%20%7C%20arm64--v8a-3ddc84" alt="Android 9+ / arm64-v8a">
   <img src="https://img.shields.io/badge/built%20with-Kotlin%20%7C%20Compose-7f52ff" alt="Kotlin / Jetpack Compose">
   <img src="https://img.shields.io/badge/DSD-DSF%20%7C%20DSDIFF-e8590c" alt="DSD: DSF / DSDIFF">
@@ -72,6 +72,7 @@ Android has no DSD decoder, so FeatherW8 brings its own: a custom Media3 extract
 - File info on the full player: format, size and bitrate; tap the cover to pick your own artwork from storage
 - Honest play counts: a track counts as played only after more than 90 % of it was actually heard — seeking never adds listened time
 - Pauses by itself when the headphones are unplugged, so music does not continue through the speaker
+- A *Keep playing while recording* switch in Settings: recording a voice message or a video no longer pauses the music, so you can record what a Bluetooth speaker is playing. Unplugging headphones or losing the speaker still pauses it
 - Playback runs in a Media3 session service, so it keeps going with the screen off
 
 **Look and feel**

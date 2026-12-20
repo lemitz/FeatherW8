@@ -352,6 +352,7 @@ All of it is private to the app.
 | `minimum_size_kb`, `minimum_duration_seconds` | Library filters (the legacy `minimum_size_mb` is migrated) |
 | `accent_color` | Accent id (`red`, `violet`, `cyan`, `mint`, `amber`, `rose`) |
 | `nothing_dot_font_enabled` | NDot switch (Nothing phones) |
+| `keep_playing_while_recording` | Ignore audio focus so recording a voice message or video does not pause playback |
 | `playback_repeat_mode`, `playback_shuffle_enabled` | Restored by the service |
 | `known_track_ids` | Ids seen by the last scan, to count new tracks |
 | `custom_cover_uri_<id>` | A cover chosen by the user |

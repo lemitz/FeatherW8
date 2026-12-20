@@ -61,6 +61,8 @@ internal fun SettingsScreen(
     onMinimumSizeChange: (Float) -> Unit,
     minimumDurationSeconds: Float,
     onMinimumDurationChange: (Float) -> Unit,
+    keepPlayingWhileRecording: Boolean,
+    onKeepPlayingWhileRecordingChange: (Boolean) -> Unit,
     onScan: () -> Unit,
     bottomOverlayPadding: Dp = 0.dp
 ) {
@@ -96,6 +98,16 @@ internal fun SettingsScreen(
                     Text("Search audio across internal storage", color = MutedText, fontSize = 9.sp, modifier = Modifier.padding(top = 3.dp))
                 }
             }
+        }
+
+        Text("Playback", color = MutedText, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 19.dp, bottom = 8.dp))
+        Card(colors = CardDefaults.cardColors(containerColor = CardBlack), shape = RoundedCornerShape(16.dp)) {
+            SettingToggleRow(
+                title = "Keep playing while recording",
+                subtitle = "Voice messages, video recording and calls won't pause the music",
+                checked = keepPlayingWhileRecording,
+                onCheckedChange = onKeepPlayingWhileRecordingChange
+            )
         }
 
         Text("System", color = MutedText, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 19.dp, bottom = 8.dp))

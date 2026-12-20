@@ -6,6 +6,10 @@ release notes in [`docs/release-notes/`](docs/release-notes).
 
 The project uses `MAJOR.MINOR.PATCH` versions; see [Versioning](docs/development.md#versioning).
 
+## 1.5.0 — 2026-12-20
+
+- A new *Keep playing while recording* switch in Settings keeps the music playing while you record a voice message in a messenger or a video with the camera, so you can now record what a Bluetooth speaker is playing. While the switch is on, the player ignores other apps taking audio focus; it still pauses by hand, when the headset is unplugged and when the speaker disconnects.
+
 ## 1.4.5 — 2026-12-15
 
 - Dragging a track in the playback queue no longer throws you back to the Now Playing screen. The queue shares

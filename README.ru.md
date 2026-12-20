@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/lemitz/FeatherW8/releases"><img src="https://img.shields.io/badge/version-1.4.5-8b8cff" alt="Версия 1.4.5"></a>
+  <a href="https://github.com/lemitz/FeatherW8/releases"><img src="https://img.shields.io/badge/version-1.5.0-8b8cff" alt="Версия 1.5.0"></a>
   <img src="https://img.shields.io/badge/platform-Android%209%2B%20%7C%20arm64--v8a-3ddc84" alt="Android 9+ / arm64-v8a">
   <img src="https://img.shields.io/badge/built%20with-Kotlin%20%7C%20Compose-7f52ff" alt="Kotlin / Jetpack Compose">
   <img src="https://img.shields.io/badge/DSD-DSF%20%7C%20DSDIFF-e8590c" alt="DSD: DSF / DSDIFF">
@@ -72,6 +72,7 @@ FeatherW8 играет ту музыку, которая уже лежит в т
 - На полном плеере видны формат, размер и битрейт файла; нажатие на обложку позволяет выбрать собственную картинку из хранилища
 - Честные счётчики: трек засчитывается как прослушанный, только когда реально прозвучало больше 90 % — перемотка никогда не добавляет время прослушивания
 - Сам ставится на паузу, когда выдёргивают наушники, чтобы музыка не продолжала играть через динамик
+- Переключатель *Keep playing while recording* в настройках: запись голосового сообщения или видео больше не ставит музыку на паузу, так что можно записать то, что играет на блютуз-колонке. Выдёргивание наушников и потеря колонки по-прежнему ставят на паузу
 - Воспроизведение работает в сервисе сессии Media3, поэтому не прерывается при выключенном экране
 
 **Внешний вид**

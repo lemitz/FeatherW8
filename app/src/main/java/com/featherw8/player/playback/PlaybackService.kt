@@ -3,6 +3,7 @@ package com.featherw8.player.playback
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -25,6 +26,7 @@ class PlaybackService : MediaSessionService() {
         const val PREFS_NAME = "featherw8"
         const val PREF_REPEAT_MODE = "playback_repeat_mode"
         const val PREF_SHUFFLE_ENABLED = "playback_shuffle_enabled"
+        const val PREF_KEEP_PLAYING_WHILE_RECORDING = "keep_playing_while_recording"
     }
 
     private lateinit var player: androidx.media3.exoplayer.ExoPlayer
@@ -33,6 +35,7 @@ class PlaybackService : MediaSessionService() {
     private var activeMediaId: String? = null
     private var activeDurationMs = 0L
     private var actualPlayCounter = ActualPlayCounter()
+    private var preferencesListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
 
     private val countMonitor = object : Runnable {
         override fun run() {
@@ -43,27 +46,40 @@ class PlaybackService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
+        val preferences = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val defaultExtractors = DefaultExtractorsFactory()
         val extractors = ExtractorsFactory {
             arrayOf<androidx.media3.extractor.Extractor>(DsdExtractor()) + defaultExtractors.createExtractors()
         }
         val mediaSourceFactory = DefaultMediaSourceFactory(this, extractors)
+        // "Keep playing while recording" opts out of audio-focus etiquette: an app that takes the focus
+        // (a messenger recording a voice message, a camera recording video, a call) must not pause the
+        // music. Manual pauses, a headset unplug and a Bluetooth disconnect still do.
+        val handleAudioFocus = !preferences.getBoolean(PREF_KEEP_PLAYING_WHILE_RECORDING, false)
         player = androidx.media3.exoplayer.ExoPlayer.Builder(this)
             .setMediaSourceFactory(mediaSourceFactory)
-            .setAudioAttributes(AudioAttributes.DEFAULT, true)
+            .setAudioAttributes(AudioAttributes.DEFAULT, handleAudioFocus)
             .setHandleAudioBecomingNoisy(true)
             // Playing local files: hold a partial wake lock while playing. Without it a phone with the screen
             // off may let the CPU sleep between audio buffers and delay everything on the main thread,
             // including the play counter's polling. (The WAKE_LOCK permission was declared but never used.)
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
-        val preferences = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         player.repeatMode = when (preferences.getInt(PREF_REPEAT_MODE, Player.REPEAT_MODE_OFF)) {
             Player.REPEAT_MODE_ONE -> Player.REPEAT_MODE_ONE
             Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ALL
             else -> Player.REPEAT_MODE_OFF
         }
         player.shuffleModeEnabled = preferences.getBoolean(PREF_SHUFFLE_ENABLED, false)
+        // The toggle lives in the settings screen's preferences: follow it live so flipping it mid-playback
+        // reconfigures the player without a service restart. (The registry keeps only a weak reference,
+        // hence the field.)
+        preferencesListener = SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
+            if (key == PREF_KEEP_PLAYING_WHILE_RECORDING) {
+                player.setAudioAttributes(AudioAttributes.DEFAULT, !prefs.getBoolean(key, false))
+            }
+        }
+        preferences.registerOnSharedPreferenceChangeListener(preferencesListener)
         player.addListener(object : Player.Listener {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 activeMediaId = mediaItem?.mediaId
@@ -173,6 +189,8 @@ class PlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         handler.removeCallbacks(countMonitor)
+        getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .unregisterOnSharedPreferenceChangeListener(preferencesListener)
         mediaSession.release()
         player.release()
         super.onDestroy()

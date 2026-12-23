@@ -258,7 +258,7 @@ internal fun FullPlayerScreen(
                         Text("NOW PLAYING", color = MutedText, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                         Box {
                             IconButton(onClick = { trackMenu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "Track options") }
-                            TrackOptionsDropdown(expanded = trackMenu, onDismiss = { trackMenu = false }, showTrackInfo = true) { action -> trackMenu = false; onTrackAction(action) }
+                            TrackOptionsDropdown(expanded = trackMenu, onDismiss = { trackMenu = false }, showTrackInfo = true, editable = track.isTagsEditable) { action -> trackMenu = false; onTrackAction(action) }
                         }
                     }
 

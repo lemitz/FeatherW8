@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/lemitz/FeatherW8/releases"><img src="https://img.shields.io/badge/version-1.5.0-8b8cff" alt="Version 1.5.0"></a>
+  <a href="https://github.com/lemitz/FeatherW8/releases"><img src="https://img.shields.io/badge/version-1.6.0-8b8cff" alt="Version 1.6.0"></a>
   <img src="https://img.shields.io/badge/platform-Android%209%2B%20%7C%20arm64--v8a-3ddc84" alt="Android 9+ / arm64-v8a">
   <img src="https://img.shields.io/badge/built%20with-Kotlin%20%7C%20Compose-7f52ff" alt="Kotlin / Jetpack Compose">
   <img src="https://img.shields.io/badge/DSD-DSF%20%7C%20DSDIFF-e8590c" alt="DSD: DSF / DSDIFF">
@@ -60,7 +60,8 @@ Android has no DSD decoder, so FeatherW8 brings its own: a custom Media3 extract
 - DSD files (`.dsf`, `.dff`, `.dsd`) are listed even where Android's media indexer does not classify them as audio, and they look like any other track: title, artist, album, cover, duration and bit rate come from the file's own tags and header (the indexer knows none of them)
 - *Open with*: FeatherW8 is offered for audio files in file managers, DSD files included, and plays what you opened
 - Two filters to hide clutter: minimum file size (0–1500 KB) and minimum duration (0–40 s)
-- Long-press a track to select several, then add them to a playlist or the queue, share them or delete them (Android's own confirmation is kept). The per-track menu also offers file info and *Set as ringtone*
+- Long-press a track to select several, then add them to a playlist or the queue, share them or delete them (Android's own confirmation is kept). The per-track menu also offers file info, *Edit metadata* and *Set as ringtone*
+- *Edit metadata* rewrites the tags inside the file — title, artist, album, album artist, genre, year, track number and composer for MP3, FLAC, Ogg/Opus and M4A. The changes live in the files, so other players and Android see them too; embedded artwork and custom fields survive, and embedded covers are left to the app's own cover picker
 
 **Playlists**
 - Smart playlists: *Recently added*, *Hi-Res*, *Most played* and *Favorites*
@@ -87,7 +88,7 @@ Android has no DSD decoder, so FeatherW8 brings its own: a custom Media3 extract
 
 **Everything else**
 - No telemetry, no ads, no accounts, no `INTERNET` permission
-- Permissions: audio access to scan the library, notifications for the playback controls and — only for *Set as ringtone* — the system *Modify system settings* permission
+- Permissions: audio access to scan the library, notifications for the playback controls and — only when a feature needs them — *Modify system settings* for *Set as ringtone* and *All files access* (Android 11+; plain storage write on Android 9–10) for *Edit metadata*
 - Two presses of Back exit the app from a top-level screen
 
 > **Nothing leaves the phone through FeatherW8.** It has no internet access, and your favorites, playlists and play counts stay in the app. Android's own backup may still copy them to your Google account if you use it. See [SECURITY.md](SECURITY.md).

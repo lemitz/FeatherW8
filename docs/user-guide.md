@@ -60,6 +60,7 @@ Permissions the app uses, and why:
 | Audio files (media) | Finding and playing your music. Required. |
 | Notifications | The playback card in the notification shade and on the lock screen. Without it the music still plays, but you get no card. |
 | "Modify system settings" | Only for **Set as ringtone**. Android sends you to its own settings screen to allow it the first time you use that action. |
+| "All files access" (Android 11+; plain storage write on 9–10) | Only for **Edit metadata** — writing the tags into your own audio files. Asked the first time you use it, with a shortcut to the system screen. |
 
 The app does **not** ask for internet access and cannot reach the network.
 
@@ -111,6 +112,11 @@ listened to it ("3×"). The title of the track that is playing is in the accent 
   filters), become the [play queue](#play-queue), starting from the track you tapped.
 - **⋮ menu**:
   - *Add to playlist*
+  - *Track info* (also shown when you tap the title in the full player)
+  - *Edit metadata* — change the tags inside the file: title, artist, album, album artist, genre, year,
+    track number and composer (MP3, FLAC, Ogg/Opus and M4A; other formats show no entry). The changes
+    are written into the file, so other players see them too. Embedded covers are left alone — covers
+    stay with the app's own cover picker. Saving needs the permission from the table above, asked once.
   - *Set as ringtone*
   - *Share* the file
   - *Delete file* (Android asks you to confirm; the file is removed from the phone)
@@ -187,7 +193,7 @@ and a thin progress line.
 | Control | What it does |
 |---|---|
 | ← (top left) | Closes the player; the music keeps playing. Dragging the whole screen down does the same. |
-| ⋮ (top right) | The track menu: *Add to playlist*, *Track info*, *Set as ringtone*, *Share*, *Delete file* |
+| ⋮ (top right) | The track menu: *Add to playlist*, *Track info*, *Edit metadata*, *Set as ringtone*, *Share*, *Delete file* |
 | Cover | Tap to change the cover: choose an image from your storage, or go back to the original |
 | Title | Tap for *Track info* (artist, album, file, format, bit rate, duration, size, full plays) |
 | ♥ | Adds or removes the track from Favorites |
@@ -344,6 +350,10 @@ removes the app's data).
 
 **Set as ringtone sends me to a settings screen.** That is Android asking you to allow FeatherW8 to
 "modify system settings", which setting a ringtone requires. Allow it, go back, and try again.
+
+**Edit metadata asks for all-files access.** That is Android asking you to allow FeatherW8 to change
+files it did not create — editing tags in your own music is exactly that. Allow it, go back, and save;
+you can take the permission away afterwards and the app keeps everything else working.
 
 **Found a bug?** Open an issue at <https://github.com/lemitz/FeatherW8/issues> and say which version and phone
 you have.

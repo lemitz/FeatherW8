@@ -27,6 +27,8 @@ data class MusicTrack(
     val albumId: Long,
     val mimeType: String,
     val relativePath: String = "",
+    /** Absolute path of the file, when the scanner could determine one. */
+    val filePath: String = "",
     /** A cover that was extracted from the file itself (DSD tags); wins over the media index. */
     val coverUri: Uri? = null,
     /** Exact bit rate when the file format states it (DSD); 0 when it has to be measured. */
@@ -64,6 +66,11 @@ data class MusicTrack(
             ?: "AUDIO"
     }
 
+    /** Whether the tag editor can write this file's metadata (a scanned file in a known format). */
+    val isTagsEditable: Boolean by lazy {
+        filePath.isNotBlank() && !isDsd && com.featherw8.player.audio.tags.TagFormats.canEdit(extension)
+    }
+
     val subtitle: String by lazy { "$artist · ${formatDuration(durationMs)}" }
 
     val sizeLabel: String by lazy { formatSize(sizeBytes) }
@@ -75,6 +82,7 @@ data class MusicTrack(
         isLikelyHiRes
         artworkUri
         formatLabel
+        isTagsEditable
         subtitle
         sizeLabel
     }

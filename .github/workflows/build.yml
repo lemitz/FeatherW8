@@ -77,6 +77,11 @@ jobs:
           grep -E "^e: |FAILED|error: |Execution failed" "$RUNNER_TEMP/gradle.log" | head -30 | while IFS= read -r line; do
             echo "::error title=gradle::${line}"
           done
+          find app/build/test-results -name "*.xml" 2>/dev/null | while IFS= read -r f; do
+            grep -o 'message="[^"]*"' "$f" | head -5 | while IFS= read -r m; do
+              echo "::error title=testmsg::${m}"
+            done
+          done
 
       - name: Name the APK
         id: apk

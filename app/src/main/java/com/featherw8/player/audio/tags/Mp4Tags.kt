@@ -72,12 +72,14 @@ internal object Mp4Tags {
         val kids = childrenOf(ilstPayload, item.payloadStart, item.payloadStart + item.payloadSize)
         val data = kids.firstOrNull { it.type == "data" } ?: return null
         val content = ilstPayload.copyOfRange(data.payloadStart, data.payloadStart + data.payloadSize)
-        if (content.size < 8) return null
         return if (item.type == "trkn") {
-            val number = ((content[2].toInt() and 0xFF) shl 8) or (content[3].toInt() and 0xFF)
-            val total = ((content[4].toInt() and 0xFF) shl 8) or (content[5].toInt() and 0xFF)
+            // data payload = version/flags (4) + locale (4) + the 8-byte track record.
+            if (content.size < 16) return null
+            val number = ((content[10].toInt() and 0xFF) shl 8) or (content[11].toInt() and 0xFF)
+            val total = ((content[12].toInt() and 0xFF) shl 8) or (content[13].toInt() and 0xFF)
             if (number == 0) "" else if (total == 0) "$number" else "$number/$total"
         } else {
+            if (content.size < 8) return null
             String(content, 8, content.size - 8, Charsets.UTF_8)
         }
     }

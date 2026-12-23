@@ -22,6 +22,7 @@ internal fun AppDialogsHost(
     playlistForDelete: UserPlaylist?,
     deleteTrack: MusicTrack?,
     tracksPendingDelete: List<MusicTrack>?,
+    editTrack: MusicTrack?,
     onChooseArtwork: () -> Unit,
     onUseOriginalArtwork: () -> Unit,
     onDismissArtwork: () -> Unit,
@@ -43,7 +44,9 @@ internal fun AppDialogsHost(
     onConfirmDeleteTrack: (MusicTrack) -> Unit,
     onDismissDeleteTrack: () -> Unit,
     onConfirmDeleteSelectedTracks: (List<MusicTrack>) -> Unit,
-    onDismissDeleteSelectedTracks: () -> Unit
+    onDismissDeleteSelectedTracks: () -> Unit,
+    onSaveMetadata: (MusicTrack, com.featherw8.player.audio.tags.TagFields) -> Unit,
+    onDismissEditMetadata: () -> Unit
 ) {
     if (showScanProgress) ScanDialog()
     artworkTrack?.let {
@@ -107,6 +110,13 @@ internal fun AppDialogsHost(
             tracks = it,
             onConfirm = { onConfirmDeleteSelectedTracks(it) },
             onDismiss = onDismissDeleteSelectedTracks
+        )
+    }
+    editTrack?.let {
+        MetadataEditorDialog(
+            track = it,
+            onSave = { fields -> onSaveMetadata(it, fields) },
+            onDismiss = onDismissEditMetadata
         )
     }
 }

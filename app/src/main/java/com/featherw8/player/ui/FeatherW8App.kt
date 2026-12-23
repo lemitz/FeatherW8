@@ -37,7 +37,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
+import com.featherw8.player.audio.tags.TagFields
 import com.featherw8.player.data.MediaLibraryRepository
+import com.featherw8.player.data.MetadataEditor
 import com.featherw8.player.data.MusicTrack
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -120,6 +122,8 @@ internal fun FeatherW8App(
     )
     var infoTrack by remember { mutableStateOf<MusicTrack?>(null) }
     var deleteTrack by remember { mutableStateOf<MusicTrack?>(null) }
+    var editTrack by remember { mutableStateOf<MusicTrack?>(null) }
+    var pendingEditTrack by remember { mutableStateOf<MusicTrack?>(null) }
     var tracksPendingDelete by remember { mutableStateOf<List<MusicTrack>?>(null) }
     var artworkActionTrack by remember { mutableStateOf<MusicTrack?>(null) }
     val playbackCoordinator = rememberPlaybackCoordinator(
@@ -187,6 +191,15 @@ internal fun FeatherW8App(
         }
         artworkActionTrack = null
     }
+    val writePermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val target = pendingEditTrack
+        pendingEditTrack = null
+        if (granted && target != null) {
+            editTrack = target
+        } else {
+            Toast.makeText(context, "File write access is needed to edit metadata", Toast.LENGTH_LONG).show()
+        }
+    }
 
     fun playTracks(items: List<MusicTrack>, startIndex: Int) = playbackCoordinator.playTracks(items, startIndex)
 
@@ -202,6 +215,17 @@ internal fun FeatherW8App(
         when (action) {
             TrackAction.ADD_TO_PLAYLIST -> playlistActions.setTracksToAddToPlaylist(listOf(track))
             TrackAction.INFO -> infoTrack = track
+            TrackAction.EDIT_METADATA -> when (MetadataEditor.access(context)) {
+                MetadataEditor.Access.GRANTED -> editTrack = track
+                MetadataEditor.Access.NEEDS_PERMISSION -> {
+                    pendingEditTrack = track
+                    writePermissionLauncher.launch(MetadataEditor.writePermission())
+                }
+                MetadataEditor.Access.NEEDS_SETTINGS -> {
+                    runCatching { context.startActivity(MetadataEditor.accessIntent(context)) }
+                    Toast.makeText(context, "Allow file access, then try again", Toast.LENGTH_LONG).show()
+                }
+            }
             TrackAction.RINGTONE -> setAsRingtone(context, track)
             TrackAction.SHARE -> shareTrack(context, track)
             TrackAction.DELETE -> deleteTrack = track
@@ -507,6 +531,7 @@ internal fun FeatherW8App(
         playlistForDelete = playlistState.playlistForDelete,
         deleteTrack = deleteTrack,
         tracksPendingDelete = tracksPendingDelete,
+        editTrack = editTrack,
         onChooseArtwork = { artworkPickerLauncher.launch(arrayOf("image/*")) },
         onUseOriginalArtwork = {
             artworkActionTrack?.let { CustomArtworkStore.remove(context, it.id) }
@@ -540,6 +565,19 @@ internal fun FeatherW8App(
                 requestOrScan()
             }
         },
-        onDismissDeleteSelectedTracks = { tracksPendingDelete = null }
+        onDismissDeleteSelectedTracks = { tracksPendingDelete = null },
+        onSaveMetadata = { track, fields ->
+            editTrack = null
+            scope.launch {
+                val ok = withContext(Dispatchers.IO) { MetadataEditor.write(context, track, fields) }
+                if (ok) {
+                    Toast.makeText(context, "Metadata saved", Toast.LENGTH_SHORT).show()
+                    requestOrScan()
+                } else {
+                    Toast.makeText(context, "Couldn't write metadata to this file", Toast.LENGTH_LONG).show()
+                }
+            }
+        },
+        onDismissEditMetadata = { editTrack = null }
     )
 }

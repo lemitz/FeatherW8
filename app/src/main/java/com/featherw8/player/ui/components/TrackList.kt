@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
@@ -139,7 +140,7 @@ internal fun TrackRow(
                 IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(34.dp)) {
                     Icon(Icons.Filled.MoreVert, contentDescription = "Track options", tint = MutedText, modifier = Modifier.size(18.dp))
                 }
-                TrackOptionsDropdown(expanded = menuExpanded, onDismiss = { menuExpanded = false }) { action ->
+                TrackOptionsDropdown(expanded = menuExpanded, onDismiss = { menuExpanded = false }, editable = track.isTagsEditable) { action ->
                     menuExpanded = false
                     onAction(action)
                 }
@@ -227,11 +228,13 @@ internal fun TrackOptionsDropdown(
     expanded: Boolean,
     onDismiss: () -> Unit,
     showTrackInfo: Boolean = false,
+    editable: Boolean = false,
     onAction: (TrackAction) -> Unit
 ) {
     DropdownMenu(expanded = expanded, onDismissRequest = onDismiss, containerColor = CardBlack) {
         DropdownMenuItem(text = { Text("Add to playlist") }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.PlaylistAdd, null) }, onClick = { onAction(TrackAction.ADD_TO_PLAYLIST) })
         if (showTrackInfo) DropdownMenuItem(text = { Text("Track info") }, leadingIcon = { Icon(Icons.Filled.Info, null) }, onClick = { onAction(TrackAction.INFO) })
+        if (editable) DropdownMenuItem(text = { Text("Edit metadata") }, leadingIcon = { Icon(Icons.Filled.Edit, null) }, onClick = { onAction(TrackAction.EDIT_METADATA) })
         DropdownMenuItem(text = { Text("Set as ringtone") }, leadingIcon = { Icon(Icons.Filled.Waves, null) }, onClick = { onAction(TrackAction.RINGTONE) })
         DropdownMenuItem(text = { Text("Share") }, leadingIcon = { Icon(Icons.Filled.Share, null) }, onClick = { onAction(TrackAction.SHARE) })
         DropdownMenuItem(text = { Text("Delete file", color = FeatherRed) }, leadingIcon = { Icon(Icons.Filled.Delete, null, tint = FeatherRed) }, onClick = { onAction(TrackAction.DELETE) })

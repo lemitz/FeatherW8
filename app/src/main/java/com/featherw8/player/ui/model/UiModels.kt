@@ -26,7 +26,7 @@ internal enum class SortMode(val label: String) {
         fun from(value: String?): SortMode = entries.firstOrNull { it.name == value } ?: TITLE
     }
 }
-internal enum class TrackAction { ADD_TO_PLAYLIST, INFO, RINGTONE, SHARE, DELETE }
+internal enum class TrackAction { ADD_TO_PLAYLIST, INFO, EDIT_METADATA, RINGTONE, SHARE, DELETE }
 internal data class UserPlaylist(val id: String, val name: String, val trackIds: List<String>)
 internal data class SmartPlaylistCollections(
     val recent: List<MusicTrack> = emptyList(),

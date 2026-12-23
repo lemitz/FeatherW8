@@ -63,6 +63,8 @@ a small C++ library (CMake / NDK) for DSD-to-PCM conversion.
 | `audio/NativeDsdDecoder.kt` | JNI wrapper around the native converter |
 | `audio/DsdMetadata.kt` | Reads stream parameters and ID3 tags/cover straight from a DSD file |
 | `audio/DsdLibrary.kt` | Caches what `DsdMetadata` read; applies it to a `MusicTrack` |
+| `audio/tags/` | The metadata editor's tag codecs: ID3v2 (v2.3/2.4), Vorbis comments for FLAC/Ogg/Opus, MP4 `ilst`, plus safe file splicing (`TagFileIo`) |
+| `data/MetadataEditor.kt` | Editing and saving track tags: format routing, file-access permission check |
 | `data/MediaLibraryRepository.kt` | Scans MediaStore into `MusicTrack`s |
 | `data/MusicTrack.kt`, `TrackFormat.kt` | The track model with precomputed labels; duration/size formatting |
 | `data/ActualPlayCounter.kt` | The "really listened to 90 %" logic |
@@ -287,6 +289,37 @@ duration, `albumId = -1` (so grouping uses the real tags instead of the folder),
 
 ---
 
+## Metadata editing
+
+The track menu's *Edit metadata* dialog (`MetadataEditorDialog`) rewrites the tags inside the audio file
+itself, so the rest of the phone sees the change. Eight text fields are managed: title, artist, album,
+album artist, genre, year, track number and composer. Embedded covers are deliberately out of scope —
+covers stay with the app's own picker (above) and cover tags are never written or removed.
+
+`audio/tags/` holds the codecs; each knows how to read its format's managed fields and how to write
+them back while preserving everything else:
+
+- **ID3v2.3/2.4** (`Id3v2Tags`): managed text frames only (UTF-8); unknown frames — including `APIC` —
+  survive byte for byte; the old tag is padded down or replaced; the optional ID3v1 record is kept
+  consistent. v2.2 files are refused rather than mangled. Ogg/MP4 files may carry an ID3 chunk (DSD
+  does), so the codec is written format-agnostically.
+- **Vorbis comments** (`VorbisComments`, shared by `FlacTags` and `OggTags`): managed keys are replaced,
+  other comments kept in order. FLAC splices the comment block inside the metadata chain and spends
+  leftovers on `PADDING`. Ogg pads the vendor string to keep the packet size (fast in-place path) or
+  re-laces the comment packet into pages and shifts the stream's sequence numbers and CRCs (general
+  path).
+- **MP4 `ilst`** (`Mp4Tags`): managed iTunes items replaced, others (including `covr`) kept; the
+  `moov > udta > meta > ilst` chain is created when missing, and `stco`/`co64` chunk offsets are
+  shifted when the moov atom changes size.
+
+Every rewrite goes through `TagFileIo`: either an in-place region write or a temp copy moved over the
+original, so a failed write never leaves a half-written file. Saving needs storage access the library
+scan does not have: `WRITE_EXTERNAL_STORAGE` on Android 9–10, *All files access* (`MANAGE_EXTERNAL_STORAGE`)
+on 11+, checked by `MetadataEditor.checkAccess` before the dialog opens. After a save the file is
+rescanned via `MediaScannerConnection` so the list shows the new values immediately.
+
+---
+
 ## Reordering lists
 
 Compose has no built-in drag-to-reorder for lazy lists, so `ui/components/Reorderable.kt` implements it. It is
@@ -378,6 +411,10 @@ JVM unit tests (`app/src/test`), run by `./gradlew :app:testDebugUnitTest` and b
 | `ActualPlayCounterTest` | The 90 % rule, rare polling, unreported jumps, seeks, late pause, one count per track |
 | `ListEditsTest` | `moved` / `movedOver` including ids that are not neighbours in storage; `queueMove` range moves matching `moved` and keeping Media3's controller-side current-index math right |
 | `VisibleTracksTest` | Track filtering, unknown-duration behavior and title/date/play-count sorting |
+| `Id3v2TagsTest` | ID3v2.3/2.4 reading and writing: unknown frames preserved, unsynchronisation, ID3v1 fallback, in-place writes vs file rewrites |
+| `FlacTagsTest` | Vorbis-comment block replacement, PICTURE/other blocks preserved, last-block flag, padding-based in-place writes |
+| `OggTagsTest` | Comment-packet fast path and re-laced general path: page CRCs, sequence numbers and surrounding packets survive |
+| `Mp4TagsTest` | `ilst` editing and creation, `covr` preserved, `stco` chunk-offset shifting when `moov` grows |
 
 Nothing here is an instrumented (on-device) test: the UI, the player service and the JNI converter are checked by
 hand on a device.
@@ -399,5 +436,7 @@ running in a test and fails to initialise on a plain JVM. The metadata tests set
   `remember` / `rememberSaveable` choices; this refactor does not make every transient state survive process death.
 - **Ids come from MediaStore.** A file re-indexed under a new id looks like a new track.
 - **DSD output is PCM**, not native DSD, and DST-compressed DSDIFF is not supported.
+- **Metadata editing is text-only and covers four container families.** DSD tags stay read-only for now;
+  embedded covers are never written into files (see [Metadata editing](#metadata-editing)).
 - **Only the primary internal volume is scanned.**
 - **No on-device tests;** see above.

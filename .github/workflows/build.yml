@@ -57,7 +57,23 @@ jobs:
         env:
           FEATHERW8_KEYSTORE_PASSWORD: ${{ secrets.FEATHERW8_KEYSTORE_PASSWORD }}
           FEATHERW8_KEY_ALIAS: featherw8
-        run: ./gradlew :app:testDebugUnitTest :app:assembleRelease --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew :app:testDebugUnitTest :app:assembleRelease --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/gradle.log"
+
+      - name: Report failure
+        if: failure()
+        run: |
+          {
+            echo "## Failure details"
+            echo '```'
+            grep -E "^e: |FAILED|error: |Execution failed" "$RUNNER_TEMP/gradle.log" | head -60
+            echo '```'
+            echo '### tail'
+            echo '```'
+            tail -40 "$RUNNER_TEMP/gradle.log"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Name the APK
         id: apk

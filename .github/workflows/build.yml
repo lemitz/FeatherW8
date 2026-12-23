@@ -74,6 +74,9 @@ jobs:
             tail -40 "$RUNNER_TEMP/gradle.log"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          grep -E "^e: |FAILED|error: |Execution failed" "$RUNNER_TEMP/gradle.log" | head -30 | while IFS= read -r line; do
+            echo "::error title=gradle::${line}"
+          done
 
       - name: Name the APK
         id: apk

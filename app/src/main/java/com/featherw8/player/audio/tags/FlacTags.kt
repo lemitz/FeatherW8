@@ -15,8 +15,8 @@ internal object FlacTags {
     private class Block(val type: Int, val payload: ByteArray)
 
     fun read(file: File): TagFields {
-        val region = readMetadata(file) ?: return TagFields.EMPTY
-        val comment = region.second.firstOrNull { it.type == TYPE_VORBIS_COMMENT }?.payload
+        val (blocks, _) = readMetadata(file) ?: return TagFields.EMPTY
+        val comment = blocks.firstOrNull { it.type == TYPE_VORBIS_COMMENT }?.payload
             ?: return TagFields.EMPTY
         return VorbisComments.readFields(VorbisComments.parse(comment))
     }

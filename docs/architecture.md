@@ -63,17 +63,23 @@ a small C++ library (CMake / NDK) for DSD-to-PCM conversion.
 | `audio/NativeDsdDecoder.kt` | JNI wrapper around the native converter |
 | `audio/DsdMetadata.kt` | Reads stream parameters and ID3 tags/cover straight from a DSD file |
 | `audio/DsdLibrary.kt` | Caches what `DsdMetadata` read; applies it to a `MusicTrack` |
+| `audio/tags/` | The metadata editor's tag codecs: ID3v2 (v2.3/2.4), Vorbis comments for FLAC/Ogg/Opus, MP4 `ilst`, plus safe file splicing (`TagFileIo`) |
+| `data/MetadataEditor.kt` | Editing and saving track tags: format routing, file-access permission check |
 | `data/MediaLibraryRepository.kt` | Scans MediaStore into `MusicTrack`s |
 | `data/MusicTrack.kt`, `TrackFormat.kt` | The track model with precomputed labels; duration/size formatting |
 | `data/ActualPlayCounter.kt` | The "really listened to 90 %" logic |
 | `data/PlayCountStore.kt`, `TrackInfoStore.kt` | Persisted play counts and measured bit rates |
 | `data/CoverDiskCache.kt` | JPEG thumbnail cache on disk |
-| `ui/FeatherW8App.kt` | The root composable: all app state, navigation, wiring of everything below |
+| `ui/FeatherW8App.kt` | Composition root: wires coordinator state/actions to the app shell, overlays, and dialogs |
+| `ui/LibraryCoordinator.kt` | Permission and scan lifecycle, library-derived collections, visible-track filtering |
+| `ui/NavigationCoordinator.kt` | App pages, pager/list state, tab synchronization, back handling |
+| `ui/PlaybackCoordinator.kt` | MediaController observation, queue state and playback actions |
+| `ui/PlaylistCoordinator.kt` | Favorites, persisted playlists, playlist edits and dialog flow state |
 | `ui/theme/` | Colors, accent options, device profile (Nothing / realme / generic), `FeatherW8Theme` |
-| `ui/model/` | UI types (`AppPage`, `SortMode`, collections, playlists), list helpers (`moved`, `movedOver`) |
-| `ui/screens/` | Library, Playlists, Albums/Artists/detail, Queue, Settings |
-| `ui/player/` | Full player, mini player, the overlay that hosts both |
-| `ui/components/` | Track row, dialogs, the reorder machinery |
+| `ui/model/` | UI models (`SortMode`, collections, playlists), pure list/filter helpers |
+| `ui/screens/` | `AppPageContent`, Library, Playlists, Albums/Artists/detail, Settings |
+| `ui/player/` | MediaController creation, full player, mini player, the overlay that hosts both |
+| `ui/components/` | Track row, dialog host and dialogs, reorder machinery |
 | `ui/artwork/` | Cover loading, caches, the background warmer, user-chosen covers |
 | `ui/actions/` | Share, ringtone, delete, mapping a file from another app to a track, `MusicTrack → MediaItem` |
 
@@ -99,15 +105,17 @@ One process, with these threads that matter:
 
 ## UI and state
 
-There is one activity, `MainActivity`, and no navigation library. `ui/FeatherW8App.kt` is the root composable;
-it owns essentially all the state in local `remember` / `rememberSaveable` variables and passes plain values and
-callbacks down to stateless screens.
+There is one activity, `MainActivity`, and no navigation library. `ui/FeatherW8App.kt` is the composition root,
+not a monolithic state owner. `LibraryCoordinator`, `NavigationCoordinator`, `PlaybackCoordinator`, and
+`PlaylistCoordinator` each own state and effects for one concern and expose values/actions to the root. The root
+wires these into the stateless `AppPageContent` screen renderer and `AppDialogsHost`. State remains Compose-owned;
+there is no ViewModel.
 
-**Pages.** `AppPage` (in `ui/model/UiModels.kt`) lists the destinations: `LIBRARY`, `PLAYLISTS`, `SETTINGS`,
+**Pages.** `AppPage` (in `ui/NavigationCoordinator.kt`) lists the destinations: `LIBRARY`, `PLAYLISTS`, `SETTINGS`,
 `ALBUMS`, `ARTISTS`, `ALBUM_DETAIL`, `ARTIST_DETAIL`, `PLAYLIST_DETAIL` (and a legacy `QUEUE` that is mapped to
-`LIBRARY` on start). The current page is `rememberSaveable`. The full player is not a page: it is an overlay
-(`PlayerOverlays`) shown while `playerOpen` is true, and inside it a two-page pager holds the player (page 0) and
-the queue (page 1).
+`LIBRARY` on start). `NavigationCoordinator` owns the `rememberSaveable` page and return destinations, pager/list
+state and back behavior. The full player is not a page: it is an overlay (`PlayerOverlays`) shown while `playerOpen`
+is true, and inside it a two-page pager holds the player (page 0) and the queue (page 1).
 
 **Library and Playlists tabs** are two pages of a `HorizontalPager`. The selected tab and the pager have to
 agree whichever one the user touches, which is subtle:
@@ -118,12 +126,13 @@ agree whichever one the user touches, which is subtle:
 - the neighbouring tab is kept composed (`beyondViewportPageCount = 1`) so switching never builds a page in the
   middle of the animation.
 
-**Derived state** is computed off the main thread and published back: the visible track list (filters, search,
-sort), albums and artists, smart playlists, play counts. When a rescan produces a list equal to the current one
-it is not assigned, so a return to the app does not re-run all of that.
+**Derived state** is computed off the main thread and published back by `LibraryCoordinator`: the visible track list
+(filters, search, sort), albums and artists, and smart playlists. When a rescan produces a list equal to the current
+one it is not assigned, so a return to the app does not re-run all of that. Play counts are observed by
+`PlaybackCoordinator` and supplied to the library coordinator for sorting and smart playlists.
 
-**Shared state vs. the player.** The play queue the UI shows is a `List<MusicTrack>` held by `FeatherW8App`
-that mirrors the player's playlist (see [Known limitations](#known-limitations)).
+**Shared state vs. the player.** `PlaybackCoordinator` owns the UI's `List<MusicTrack>` queue and mirrors edits to
+the player's playlist (see [Known limitations](#known-limitations)).
 
 **Style.** The theme is true black with a selectable accent (`LocalFeatherAccent`). On a Nothing phone the
 `NDot55` system typeface is used by default; `DeviceProfile` is detected from `Build` strings.
@@ -147,15 +156,15 @@ that mirrors the player's playlist (see [Known limitations](#known-limitations))
   tap on the notification card opens the app and the full player (see
   [Intents from outside](#intents-from-outside)).
 
-**Starting playback.** `playTracks(items, index)` in `FeatherW8App` sets the UI's queue, shows the player
-immediately with the chosen track, and builds the `MediaItem`s on `Dispatchers.Default` before handing them to
-the controller (`setMediaItems`, `prepare`, `play`), so the slide-in animation does not stall. A `MediaItem`
-carries the track's id as `mediaId`, its URI, title/artist/album, artwork URI (a user-chosen cover wins over the
-media index's) and the duration found by the library.
+**Starting playback.** `PlaybackCoordinator.playTracks(items, index)` updates the UI queue and optimistic snapshot,
+shows the player immediately with the chosen track, and builds the `MediaItem`s on `Dispatchers.Default` before
+handing them to the controller (`setMediaItems`, `prepare`, `play`), so the slide-in animation does not stall. A
+`MediaItem` carries the track's id as `mediaId`, its URI, title/artist/album, artwork URI (a user-chosen cover wins
+over the media index's) and the duration found by the library.
 
-**Editing the queue.** `moveQueueTrack` and `removeQueueTrack` apply the change to the controller
-(`moveMediaItem`, `removeMediaItem`) and to the UI's list together. Removing the last track dismisses the
-player, which also stops and clears it.
+**Editing the queue.** `PlaybackCoordinator` applies `moveQueueTrack` and `removeQueueTrack` to the controller
+(`moveMediaItem`, `removeMediaItem`) and to its UI list together. Removing the last track dismisses the player, which
+also stops and clears it.
 
 **Mini player.** `MiniPlayerBar` polls the controller's position every 250 ms while visible and playing (the
 state is local to the bar, so the rest of the screen does not recompose); a vertical drag follows the finger and
@@ -280,6 +289,37 @@ duration, `albumId = -1` (so grouping uses the real tags instead of the folder),
 
 ---
 
+## Metadata editing
+
+The track menu's *Edit metadata* dialog (`MetadataEditorDialog`) rewrites the tags inside the audio file
+itself, so the rest of the phone sees the change. Eight text fields are managed: title, artist, album,
+album artist, genre, year, track number and composer. Embedded covers are deliberately out of scope —
+covers stay with the app's own picker (above) and cover tags are never written or removed.
+
+`audio/tags/` holds the codecs; each knows how to read its format's managed fields and how to write
+them back while preserving everything else:
+
+- **ID3v2.3/2.4** (`Id3v2Tags`): managed text frames only (UTF-8); unknown frames — including `APIC` —
+  survive byte for byte; the old tag is padded down or replaced; the optional ID3v1 record is kept
+  consistent. v2.2 files are refused rather than mangled. Ogg/MP4 files may carry an ID3 chunk (DSD
+  does), so the codec is written format-agnostically.
+- **Vorbis comments** (`VorbisComments`, shared by `FlacTags` and `OggTags`): managed keys are replaced,
+  other comments kept in order. FLAC splices the comment block inside the metadata chain and spends
+  leftovers on `PADDING`. Ogg pads the vendor string to keep the packet size (fast in-place path) or
+  re-laces the comment packet into pages and shifts the stream's sequence numbers and CRCs (general
+  path).
+- **MP4 `ilst`** (`Mp4Tags`): managed iTunes items replaced, others (including `covr`) kept; the
+  `moov > udta > meta > ilst` chain is created when missing, and `stco`/`co64` chunk offsets are
+  shifted when the moov atom changes size.
+
+Every rewrite goes through `TagFileIo`: either an in-place region write or a temp copy moved over the
+original, so a failed write never leaves a half-written file. Saving needs storage access the library
+scan does not have: `WRITE_EXTERNAL_STORAGE` on Android 9–10, *All files access* (`MANAGE_EXTERNAL_STORAGE`)
+on 11+, checked by `MetadataEditor.checkAccess` before the dialog opens. After a save the file is
+rescanned via `MediaScannerConnection` so the list shows the new values immediately.
+
+---
+
 ## Reordering lists
 
 Compose has no built-in drag-to-reorder for lazy lists, so `ui/components/Reorderable.kt` implements it. It is
@@ -298,6 +338,18 @@ sees the touch first and consumes it; holding a row and letting go therefore doe
 Positions passed to `onMove` count only the reorderable rows (a header offset and a row count are given). The
 queue applies them to the player and its list; playlists apply them **by track id** (`movedOver`), because the
 list on screen skips tracks whose file is gone, so a position on screen is not a position in the stored playlist.
+
+The queue lives on the second page of the player's `HorizontalPager`, so a held row has to own the pointer:
+while one is dragged, `QueueScreen` reports it (`onReorderActiveChange`) and the player turns the pager's
+`userScrollEnabled` off, and it keeps a new track's Now Playing jump from firing mid-drag. Without that, the
+drag's sideways drift turns the page to Now Playing and drops the row. The swipe that returns to the player
+works as soon as the row is put down.
+
+A downward move is sent to the player as the range *below* the moved track going up instead of the track
+going down (`queueMove` in `ListEdits.kt`). Both leave the queue in the same order, but Media3's
+`MediaController` (1.11.1) works out the playing track's new index itself before the session replies, and a
+downward `moveMediaItem` landing exactly on the playing track makes it pick the moved track instead. The app
+then briefly reads the dragged track as the current one, and the player takes that as a track change.
 
 ---
 
@@ -333,6 +385,7 @@ All of it is private to the app.
 | `minimum_size_kb`, `minimum_duration_seconds` | Library filters (the legacy `minimum_size_mb` is migrated) |
 | `accent_color` | Accent id (`red`, `violet`, `cyan`, `mint`, `amber`, `rose`) |
 | `nothing_dot_font_enabled` | NDot switch (Nothing phones) |
+| `keep_playing_while_recording` | Ignore audio focus so recording a voice message or video does not pause playback |
 | `playback_repeat_mode`, `playback_shuffle_enabled` | Restored by the service |
 | `known_track_ids` | Ids seen by the last scan, to count new tracks |
 | `custom_cover_uri_<id>` | A cover chosen by the user |
@@ -356,7 +409,12 @@ JVM unit tests (`app/src/test`), run by `./gradlew :app:testDebugUnitTest` and b
 | `DsdExtractorTest` | DSF block de-interleaving and bit order; uncompressed DSDIFF parsing |
 | `DsdMetadataReaderTest` | Stream parameters, ID3 title/artist/album/cover (ASCII and UTF-16) for DSF and DSDIFF, `DIIN` fallback, the DSD rate label |
 | `ActualPlayCounterTest` | The 90 % rule, rare polling, unreported jumps, seeks, late pause, one count per track |
-| `ListEditsTest` | `moved` / `movedOver` including ids that are not neighbours in storage |
+| `ListEditsTest` | `moved` / `movedOver` including ids that are not neighbours in storage; `queueMove` range moves matching `moved` and keeping Media3's controller-side current-index math right |
+| `VisibleTracksTest` | Track filtering, unknown-duration behavior and title/date/play-count sorting |
+| `Id3v2TagsTest` | ID3v2.3/2.4 reading and writing: unknown frames preserved, unsynchronisation, ID3v1 fallback, in-place writes vs file rewrites |
+| `FlacTagsTest` | Vorbis-comment block replacement, PICTURE/other blocks preserved, last-block flag, padding-based in-place writes |
+| `OggTagsTest` | Comment-packet fast path and re-laced general path: page CRCs, sequence numbers and surrounding packets survive |
+| `Mp4TagsTest` | `ilst` editing and creation, `covr` preserved, `stco` chunk-offset shifting when `moov` grows |
 
 Nothing here is an instrumented (on-device) test: the UI, the player service and the JNI converter are checked by
 hand on a device.
@@ -373,10 +431,12 @@ running in a test and fails to initialise on a plain JVM. The metadata tests set
   own. If the activity is recreated while music keeps playing (the app removed from recents and reopened from the
   notification, or a rotation), the queue screen starts empty even though the player still has its tracks,
   until you start playing from a list again. The current track itself is still found through the library.
-- **No ViewModel; one large root composable.** `FeatherW8App.kt` (about 1 100 lines) holds the state and the
-  logic. Parts that are only presentation have been extracted (dialogs, the player overlays, screens), but
-  the state itself has not, so most of it is `remember`-local and only some survives process death.
+- **No ViewModel.** State is split across Compose-owned library, navigation, playback and playlist coordinators,
+  with `FeatherW8App.kt` as a roughly 540-line composition root. State restoration still follows the existing
+  `remember` / `rememberSaveable` choices; this refactor does not make every transient state survive process death.
 - **Ids come from MediaStore.** A file re-indexed under a new id looks like a new track.
 - **DSD output is PCM**, not native DSD, and DST-compressed DSDIFF is not supported.
+- **Metadata editing is text-only and covers four container families.** DSD tags stay read-only for now;
+  embedded covers are never written into files (see [Metadata editing](#metadata-editing)).
 - **Only the primary internal volume is scanned.**
 - **No on-device tests;** see above.

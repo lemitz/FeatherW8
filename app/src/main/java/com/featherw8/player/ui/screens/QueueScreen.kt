@@ -19,7 +19,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -50,6 +53,8 @@ internal fun QueueScreen(
     onRemove: (index: Int) -> Unit,
     onOpenPlayer: () -> Unit,
     onClear: () -> Unit,
+    /** Called when a row is picked up for reordering (true) and put back down (false). */
+    onReorderActiveChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val currentIndex = queue.indexOfFirst { it.id == currentId }
@@ -77,6 +82,13 @@ internal fun QueueScreen(
         itemCount = queue.size,
         onMove = onMove
     )
+    // While a track is held, the player must not swipe between Now Playing and the queue: the drag
+    // itself (and a finger that drifts sideways while holding) would otherwise turn the page. The
+    // swipe is restored as soon as the track is put down, so it still returns to the player.
+    val latestOnReorderActiveChange by rememberUpdatedState(onReorderActiveChange)
+    val reorderActive = reorder.draggedKey != null
+    LaunchedEffect(reorderActive) { latestOnReorderActiveChange(reorderActive) }
+    DisposableEffect(Unit) { onDispose { latestOnReorderActiveChange(false) } }
     LazyColumn(
         state = listState,
         modifier = modifier.fillMaxSize().background(AmoledBlack),

@@ -6,6 +6,27 @@ release notes in [`docs/release-notes/`](docs/release-notes).
 
 The project uses `MAJOR.MINOR.PATCH` versions; see [Versioning](docs/development.md#versioning).
 
+## 1.6.0 — 2026-12-20
+
+- A metadata editor. The track menu (⋮) now offers *Edit metadata*, which edits the tags inside the file itself: title, artist, album, album artist, genre, year, track number and composer, for MP3, FLAC, Ogg Vorbis and Opus and M4A. The values are written into the files, so every other player — and Android itself — sees them. Embedded artwork, custom fields and anything the editor does not own survive the edit byte for byte; covers stay managed by the app's own cover picker and are never written into cover tags. Editing files the app did not create needs *All files access* on Android 11+ (plain storage write on Android 9–10), asked for on first use. DSD files show their tags read-only for now; editing them is a separate feature for later.
+
+## 1.5.0 — 2026-12-20
+
+- A new *Keep playing while recording* switch in Settings keeps the music playing while you record a voice message in a messenger or a video with the camera, so you can now record what a Bluetooth speaker is playing. While the switch is on, the player ignores other apps taking audio focus; it still pauses by hand, when the headset is unplugged and when the speaker disconnects.
+
+## 1.4.5 — 2026-12-15
+
+- Dragging a track in the playback queue no longer throws you back to the Now Playing screen. The queue shares
+  the player's swipeable pager, so a drag that drifted sideways turned the page; while a row is held the pager
+  no longer swipes, and the swipe works again as soon as the row is put down. Moving a track down onto the
+  playing track also no longer makes the app briefly think the dragged track is the one playing (a Media3
+  controller quirk, worked around).
+
+## 1.4.4 — 2026-11-27
+
+- Internal UI refactor: library scanning, navigation, playback/queue state and playlist coordination now live in focused files. No user-visible behavior or saved-data formats were intentionally changed.
+- Added JVM tests for visible-track filtering, unknown-duration handling and sorting.
+
 ## 1.4.3 — 2026-11-01
 
 - The cover now shows in the media card in the notification shade, on the lock screen and in the media

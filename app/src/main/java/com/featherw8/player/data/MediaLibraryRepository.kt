@@ -33,6 +33,7 @@ class MediaLibraryRepository(context: Context) {
             add(MediaStore.Audio.Media.DATE_ADDED)
             add(MediaStore.Audio.Media.ALBUM_ID)
             add(MediaStore.Audio.Media.MIME_TYPE)
+            add(MediaStore.MediaColumns.DATA)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) add(MediaStore.MediaColumns.RELATIVE_PATH)
         }.toTypedArray()
 
@@ -53,6 +54,7 @@ class MediaLibraryRepository(context: Context) {
             val addedCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
             val albumIdCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
             val mimeCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.MIME_TYPE)
+            val dataCol = cursor.getColumnIndex(MediaStore.MediaColumns.DATA)
             val pathCol = cursor.getColumnIndex(MediaStore.MediaColumns.RELATIVE_PATH)
 
             while (cursor.moveToNext()) {
@@ -81,7 +83,8 @@ class MediaLibraryRepository(context: Context) {
                     dateAddedSeconds = cursor.getLong(addedCol),
                     albumId = albumId,
                     mimeType = cursor.getString(mimeCol).orEmpty(),
-                    relativePath = if (pathCol >= 0) cursor.getString(pathCol).orEmpty() else ""
+                    relativePath = if (pathCol >= 0) cursor.getString(pathCol).orEmpty() else "",
+                    filePath = if (dataCol >= 0) cursor.getString(dataCol).orEmpty() else ""
                 )
             }
         }

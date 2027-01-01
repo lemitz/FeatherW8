@@ -14,15 +14,6 @@ import com.featherw8.player.data.MusicTrack
 internal const val PlayerNowPlayingPage = 0
 internal const val PlayerQueuePage = 1
 
-internal enum class AppPage {
-    LIBRARY, PLAYLISTS, SETTINGS,
-    ALBUMS, ARTISTS, ALBUM_DETAIL, ARTIST_DETAIL, PLAYLIST_DETAIL,
-
-    // Kept only so instance state saved by an older build (which used a separate
-    // queue page) can still be restored. Nothing navigates here any more - the queue
-    // now lives on the second page of the player pager.
-    QUEUE
-}
 internal data class AlbumCollection(val key: String, val title: String, val artist: String, val tracks: List<MusicTrack>)
 internal data class ArtistCollection(val key: String, val name: String, val tracks: List<MusicTrack>)
 internal data class PlaylistDetailState(val title: String, val tracks: List<MusicTrack>, val userPlaylistId: String? = null)
@@ -35,7 +26,7 @@ internal enum class SortMode(val label: String) {
         fun from(value: String?): SortMode = entries.firstOrNull { it.name == value } ?: TITLE
     }
 }
-internal enum class TrackAction { ADD_TO_PLAYLIST, INFO, RINGTONE, SHARE, DELETE }
+internal enum class TrackAction { ADD_TO_PLAYLIST, INFO, EDIT_METADATA, RINGTONE, SHARE, DELETE }
 internal data class UserPlaylist(val id: String, val name: String, val trackIds: List<String>)
 internal data class SmartPlaylistCollections(
     val recent: List<MusicTrack> = emptyList(),
